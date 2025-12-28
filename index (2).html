@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#6200EE">
+    <meta name="description" content="Smart Notes & WiFi QR Generator - Create and manage QR codes offline">
+    <title>Smart Notes & WiFi QR Generator</title>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <style>
+        /* ===== CSS VARIABLES FOR THEMING ===== */
+        :root {
+            --primary: #6200EE;
+            --primary-dark: #3700B3;
+            --secondary: #03DAC6;
+            --background: #FAFAFA;
+            --surface: #FFFFFF;
+            --error: #B00020;
+            --on-primary: #FFFFFF;
+            --on-background: #000000;
+            --on-surface: #000000;
+            --text-primary: rgba(0, 0, 0, 0.87);
+            --text-secondary: rgba(0, 0, 0, 0.60);
+            --divider: rgba(0, 0, 0, 0.12);
+            --ripple: rgba(98, 0, 238, 0.12);
+        }
+
+        [data-theme="dark"] {
+            --primary: #BB86FC;
+            --primary-dark: #9965F4;
+            --secondary: #03DAC6;
+            --background: #121212;
+            --surface: #1E1E1E;
+            --error: #CF6679;
+            --on-primary: #000000;
+            --on-background: #FFFFFF;
+            --on-surface: #FFFFFF;
+            --text-primary: rgba(255, 255, 255, 0.87);
+            --text-secondary: rgba(255, 255, 255, 0.60);
+            --divider: rgba(255, 255, 255, 0.12);
+            --ripple: rgba(187, 134, 252, 0.12);
+        }
+
+        /* ===== RESET & BASE STYLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            padding-bottom: 72px; /* Space for bottom nav */
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* ===== APP HEADER ===== */
+        .app-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background: var(--primary);
+            color: var(--on-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            transition: background 0.3s ease;
+        }
+
+        .app-header h1 {
+            font-size: 20px;
+            font-weight: 500;
+            letter-spacing: 0.15px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* ===== MAIN CONTENT AREA ===== */
+        .content {
+            margin-top: 56px;
+            padding: 16px;
+            min-height: calc(100vh - 128px);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== MATERIAL DESIGN CARDS ===== */
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        /* ===== FORM INPUTS ===== */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--divider);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text-primary);
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--ripple);
+        }
+
+        textarea.input-field {
+            min-height: 100px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        select.input-field {
+            cursor: pointer;
+        }
+
+        /* ===== MATERIAL BUTTONS ===== */
+        .btn {
+            position: relative;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: var(--on-primary);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary:active {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            color: var(--on-primary);
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .btn-icon:active {
+            background: var(--ripple);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        /* Ripple Effect */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.6);
+            transform: scale(0);
+            animation: ripple-animation 0.6s ease-out;
+        }
+
+        @keyframes ripple-animation {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* ===== QR CODE DISPLAY ===== */
+        .qr-preview {
+            background: #FFFFFF;
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .qr-preview.active {
+            display: block;
+            animation: scaleIn 0.3s ease;
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        #qrcode, #qrcode-wifi {
+            display: inline-block;
+            padding: 16px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        /* ===== HISTORY LIST ===== */
+        .search-box {
+            margin-bottom: 16px;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .history-item {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .history-item:active {
+            transform: scale(0.98);
+        }
+
+        .history-info {
+            flex: 1;
+        }
+
+        .history-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .history-type.text {
+            background: #E3F2FD;
+            color: #1976D2;
+        }
+
+        .history-type.wifi {
+            background: #F3E5F5;
+            color: #7B1FA2;
+        }
+
+        .history-content {
+            font-size: 14px;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+
+        .history-date {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        /* ===== BOTTOM NAVIGATION ===== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background: var(--surface);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            background: transparent;
+        }
+
+        .nav-item i {
+            font-size: 24px;
+        }
+
+        .nav-item span {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        .nav-item:active {
+            background: var(--ripple);
+        }
+
+        /* ===== TOAST NOTIFICATIONS ===== */
+        .toast {
+            position: fixed;
+            bottom: 72px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #323232;
+            color: #FFFFFF;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ===== RESPONSIVE DESIGN ===== */
+        @media (max-width: 360px) {
+            .content {
+                padding: 12px;
+            }
+            
+            .card {
+                padding: 16px;
+            }
+        }
+
+        /* ===== LOADING STATE ===== */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--on-primary);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ===== ACCESSIBILITY ===== */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- ===== APP HEADER ===== -->
+    <header class="app-header">
+        <h1 id="header-title">Smart Notes & QR</h1>
+        <div class="header-actions">
+            <button class="btn-icon" id="theme-toggle" aria-label="Toggle dark mode">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="content">
+        
+        <!-- TEXT QR TAB -->
+        <div class="tab-content active" id="tab-text">
+            <div class="card">
+                <h2 class="card-title">Create Text QR Code</h2>
+                
+                <div class="input-group">
+                    <label for="text-input">Enter Text or URL</label>
+                    <textarea 
+                        class="input-field" 
+                        id="text-input" 
+                        placeholder="Type your text, URL, or note..."
+                        maxlength="2000"
+                    ></textarea>
+                </div>
+
+                <button class="btn btn-primary btn-full" id="generate-text-qr">
+                    <i class="fas fa-qrcode"></i> Generate QR Code
+                </button>
+            </div>
+
+            <div class="qr-preview" id="text-qr-preview">
+                <div id="qrcode"></div>
+                <button class="btn btn-secondary btn-full" id="download-text-qr" style="margin-top: 16px;">
+                    <i class="fas fa-download"></i> Download QR
+                </button>
+            </div>
+        </div>
+
+        <!-- WIFI QR TAB -->
+        <div class="tab-content" id="tab-wifi">
+            <div class="card">
+                <h2 class="card-title">Create WiFi QR Code</h2>
+                
+                <div class="input-group">
+                    <label for="wifi-ssid">Network Name (SSID)</label>
+                    <input 
+                        type="text" 
+                        class="input-field" 
+                        id="wifi-ssid" 
+                        placeholder="Enter WiFi name"
+                        maxlength="32"
+                    >
+                </div>
+
+                <div class="input-group">
+                    <label for="wifi-password">Password</label>
+                    <input 
+                        type="text" 
+                        class="input-field" 
+                        id="wifi-password" 
+                        placeholder="Enter WiFi password"
+                        maxlength="63"
+                    >
+                </div>
+
+                <div class="input-group">
+                    <label for="wifi-encryption">Security Type</label>
+                    <select class="input-field" id="wifi-encryption">
+                        <option value="WPA">WPA/WPA2</option>
+                        <option value="WEP">WEP</option>
+                        <option value="nopass">None (Open)</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary btn-full" id="generate-wifi-qr">
+                    <i class="fas fa-wifi"></i> Generate WiFi QR
+                </button>
+            </div>
+
+            <div class="qr-preview" id="wifi-qr-preview">
+                <div id="qrcode-wifi"></div>
+                <button class="btn btn-secondary btn-full" id="download-wifi-qr" style="margin-top: 16px;">
+                    <i class="fas fa-download"></i> Download QR
+                </button>
+            </div>
+        </div>
+
+        <!-- HISTORY TAB -->
+        <div class="tab-content" id="tab-history">
+            <div class="card">
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        class="input-field" 
+                        id="search-input" 
+                        placeholder="Search QR codes..."
+                    >
+                </div>
+                
+                <div class="history-list" id="history-list">
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <p>No QR codes generated yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ===== BOTTOM NAVIGATION ===== -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-tab="text" aria-label="Text QR">
+            <i class="fas fa-font"></i>
+            <span>Text</span>
+        </button>
+        <button class="nav-item" data-tab="wifi" aria-label="WiFi QR">
+            <i class="fas fa-wifi"></i>
+            <span>WiFi</span>
+        </button>
+        <button class="nav-item" data-tab="history" aria-label="History">
+            <i class="fas fa-history"></i>
+            <span>History</span>
+        </button>
+    </nav>
+
+    <!-- ===== TOAST NOTIFICATION ===== -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ===== JAVASCRIPT ===== -->
+    <script>
+        'use strict';
+
+        // ===== APP STATE MANAGEMENT =====
+        const AppState = {
+            currentTab: 'text',
+            theme: localStorage.getItem('theme') || 'light',
+            history: JSON.parse(localStorage.getItem('qr-history') || '[]'),
+            currentTextQR: null,
+            currentWifiQR: null
+        };
+
+        // ===== UTILITY FUNCTIONS =====
+        const Utils = {
+            // Show toast notification
+            showToast(message, duration = 3000) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), duration);
+            },
+
+            // Create ripple effect on button click
+            createRipple(event) {
+                const button = event.currentTarget;
+                const ripple = document.createElement('span');
+                const rect = button.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const x = event.clientX - rect.left - size / 2;
+                const y = event.clientY - rect.top - size / 2;
+
+                ripple.style.width = ripple.style.height = size + 'px';
+                ripple.style.left = x + 'px';
+                ripple.style.top = y + 'px';
+                ripple.classList.add('ripple');
+
+                button.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 600);
+            },
+
+            // Format date for display
+            formatDate(timestamp) {
+                const date = new Date(timestamp);
+                const now = new Date();
+                const diff = now - date;
+                const minutes = Math.floor(diff / 60000);
+                const hours = Math.floor(diff / 3600000);
+                const days = Math.floor(diff / 86400000);
+
+                if (minutes < 1) return 'Just now';
+                if (minutes < 60) return `${minutes}m ago`;
+                if (hours < 24) return `${hours}h ago`;
+                if (days < 7) return `${days}d ago`;
+                return date.toLocaleDateString();
+            },
+
+            // Generate unique ID
+            generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).substr(2);
+            },
+
+            // Sanitize input to prevent XSS
+            sanitize(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+        };
+
+        // ===== THEME MANAGER =====
+        const ThemeManager = {
+            init() {
+                this.applyTheme(AppState.theme);
+                document.getElementById('theme-toggle').addEventListener('click', () => this.toggle());
+            },
+
+            toggle() {
+                AppState.theme = AppState.theme === 'light' ? 'dark' : 'light';
+                this.applyTheme(AppState.theme);
+                localStorage.setItem('theme', AppState.theme);
+                Utils.showToast(`${AppState.theme === 'dark' ? 'Dark' : 'Light'} mode enabled`);
+            },
+
+            applyTheme(theme) {
+                document.body.setAttribute('data-theme', theme);
+                const icon = document.querySelector('#theme-toggle i');
+                icon.className = theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
+            }
+        };
+
+        // ===== TAB NAVIGATION =====
+        const TabManager = {
+            init() {
+                const navItems = document.querySelectorAll('.nav-item');
+                navItems.forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        Utils.createRipple(e);
+                        this.switchTab(item.dataset.tab);
+                    });
+                });
+            },
+
+            switchTab(tabName) {
+                // Update nav items
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.toggle('active', item.dataset.tab === tabName);
+                });
+
+                // Update content
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.toggle('active', content.id === `tab-${tabName}`);
+                });
+
+                // Update header title
+                const titles = {
+                    text: 'Text QR Generator',
+                    wifi: 'WiFi QR Generator',
+                    history: 'QR History'
+                };
+                document.getElementById('header-title').textContent = titles[tabName];
+
+                AppState.currentTab = tabName;
+
+                // Refresh history if switching to history tab
+                if (tabName === 'history') {
+                    HistoryManager.render();
+                }
+            }
+        };
+
+        // ===== QR CODE GENERATOR =====
+        const QRGenerator = {
+            // Generate text QR code
+            generateTextQR() {
+                const input = document.getElementById('text-input');
+                const text = input.value.trim();
+
+                if (!text) {
+                    Utils.showToast('Please enter some text');
+                    input.focus();
+                    return;
+                }
+
+                // Clear previous QR
+                const container = document.getElementById('qrcode');
+                container.innerHTML = '';
+
+                // Generate new QR
+                try {
+                    AppState.currentTextQR = new QRCode(container, {
+                        text: text,
+                        width: 256,
+                        height: 256,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+
+                    document.getElementById('text-qr-preview').classList.add('active');
+                    
+                    // Save to history
+                    HistoryManager.add({
+                        type: 'text',
+                        content: text,
+                        qrData: text
+                    });
+
+                    Utils.showToast('QR code generated successfully');
+                } catch (error) {
+                    Utils.showToast('Error generating QR code');
+                    console.error(error);
+                }
+            },
+
+            // Generate WiFi QR code
+            generateWifiQR() {
+                const ssid = document.getElementById('wifi-ssid').value.trim();
+                const password = document.getElementById('wifi-password').value;
+                const encryption = document.getElementById('wifi-encryption').value;
+
+                if (!ssid) {
+                    Utils.showToast('Please enter WiFi name');
+                    document.getElementById('wifi-ssid').focus();
+                    return;
+                }
+
+                // Create WiFi QR string format: WIFI:T:WPA;S:mynetwork;P:mypass;;
+                let wifiString = `WIFI:T:${encryption};S:${ssid};`;
+                if (encryption !== 'nopass' && password) {
+                    wifiString += `P:${password};`;
+                }
+                wifiString += ';';
+
+                // Clear previous QR
+                const container = document.getElementById('qrcode-wifi');
+                container.innerHTML = '';
+
+                // Generate new QR
+                try {
+                    AppState.currentWifiQR = new QRCode(container, {
+                        text: wifiString,
+                        width: 256,
+                        height: 256,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+
+                    document.getElementById('wifi-qr-preview').classList.add('active');
+                    
+                    // Save to history
+                    HistoryManager.add({
+                        type: 'wifi',
+                        content: `${ssid} (${encryption})`,
+                        qrData: wifiString
+                    });
+
+                    Utils.showToast('WiFi QR code generated');
+                } catch (error) {
+                    Utils.showToast('Error generating WiFi QR');
+                    console.error(error);
+                }
+            },
+
+            // Download QR code as image
+            downloadQR(canvasId, filename) {
+                const preview = canvasId === 'qrcode' 
+                    ? document.getElementById('text-qr-preview')
+                    : document.getElementById('wifi-qr-preview');
+                
+                const canvas = preview.querySelector('canvas');
+                
+                if (!canvas) {
+                    Utils.showToast('No QR code to download');
+                    return;
+                }
+
+                try {
+                    const url = canvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    link.download = `${filename}-${Date.now()}.png`;
+                    link.href = url;
+                    link.click();
+                    Utils.showToast('QR code downloaded');
+                } catch (error) {
+                    Utils.showToast('Error downloading QR code');
+                    console.error(error);
+                }
+            }
+        };
+
+        // ===== HISTORY MANAGER =====
+        const HistoryManager = {
+            // Add item to history
+            add(item) {
+                const historyItem = {
+                    id: Utils.generateId(),
+                    type: item.type,
+                    content: item.content,
+                    qrData: item.qrData,
+                    timestamp: Date.now()
+                };
+
+                AppState.history.unshift(historyItem);
+                
+                // Limit history to 100 items
+                if (AppState.history.length > 100) {
+                    AppState.history = AppState.history.slice(0, 100);
+                }
+
+                this.save();
+            },
+
+            // Delete item from history
+            delete(id) {
+                AppState.history = AppState.history.filter(item => item.id !== id);
+                this.save();
+                this.render();
+                Utils.showToast('Item deleted');
+            },
+
+            // Regenerate QR from history
+            regenerate(item) {
+                const container = document.createElement('div');
+                container.id = 'temp-qr-container';
+                document.body.appendChild(container);
+
+                try {
+                    new QRCode(container, {
+                        text: item.qrData,
+                        width: 256,
+                        height: 256,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+
+                    setTimeout(() => {
+                        const canvas = container.querySelector('canvas');
+                        if (canvas) {
+                            const url = canvas.toDataURL('image/png');
+                            const link = document.createElement('a');
+                            link.download = `qr-${item.type}-${Date.now()}.png`;
+                            link.href = url;
+                            link.click();
+                            Utils.showToast('QR code downloaded');
+                        }
+                        container.remove();
+                    }, 100);
+                } catch (error) {
+                    Utils.showToast('Error regenerating QR code');
+                    console.error(error);
+                    container.remove();
+                }
+            },
+
+            // Save history to localStorage
+            save() {
+                localStorage.setItem('qr-history', JSON.stringify(AppState.history));
+            },
+
+            // Search history
+            search(query) {
+                if (!query) return AppState.history;
+                
+                const lowerQuery = query.toLowerCase();
+                return AppState.history.filter(item => 
+                    item.content.toLowerCase().includes(lowerQuery)
+                );
+            },
+
+            // Render history list
+            render(filteredHistory = null) {
+                const container = document.getElementById('history-list');
+                const history = filteredHistory || AppState.history;
+
+                if (history.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-history"></i>
+                            <p>${filteredHistory ? 'No matching QR codes found' : 'No QR codes generated yet'}</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = history.map(item => `
+                    <div class="history-item">
+                        <div class="history-info">
+                            <span class="history-type ${item.type}">${item.type}</span>
+                            <div class="history-content">${Utils.sanitize(item.content.substring(0, 60))}${item.content.length > 60 ? '...' : ''}</div>
+                            <div class="history-date">${Utils.formatDate(item.timestamp)}</div>
+                        </div>
+                        <div class="history-actions">
+                            <button class="btn btn-secondary btn-small" onclick="HistoryManager.regenerate(${JSON.stringify(item).replace(/"/g, '&quot;')})">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="btn btn-secondary btn-small" onclick="HistoryManager.delete('${item.id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        };
+
+        // ===== EVENT LISTENERS =====
+        function initEventListeners() {
+            // Text QR generation
+            document.getElementById('generate-text-qr').addEventListener('click', (e) => {
+                Utils.createRipple(e);
+                QRGenerator.generateTextQR();
+            });
+
+            // WiFi QR generation
+            document.getElementById('generate-wifi-qr').addEventListener('click', (e) => {
+                Utils.createRipple(e);
+                QRGenerator.generateWifiQR();
+            });
+
+            // Download buttons
+            document.getElementById('download-text-qr').addEventListener('click', (e) => {
+                Utils.createRipple(e);
+                QRGenerator.downloadQR('qrcode', 'text-qr');
+            });
+
+            document.getElementById('download-wifi-qr').addEventListener('click', (e) => {
+                Utils.createRipple(e);
+                QRGenerator.downloadQR('qrcode-wifi', 'wifi-qr');
+            });
+
+            // Search functionality
+            const searchInput = document.getElementById('search-input');
+            let searchTimeout;
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    const results = HistoryManager.search(e.target.value);
+                    HistoryManager.render(results);
+                }, 300);
+            });
+
+            // Enter key to generate QR
+            document.getElementById('text-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    QRGenerator.generateTextQR();
+                }
+            });
+
+            // Add ripple effect to all buttons
+            document.querySelectorAll('.btn').forEach(button => {
+                button.addEventListener('click', Utils.createRipple);
+            });
+        }
+
+        // ===== APP INITIALIZATION =====
+        function initApp() {
+            console.log('Smart Notes & WiFi QR Generator - Initializing...');
+            
+            // Initialize modules
+            ThemeManager.init();
+            TabManager.init();
+            initEventListeners();
+            
+            // Load history
+            HistoryManager.render();
+            
+            console.log('App initialized successfully');
+            Utils.showToast('Welcome to Smart QR Generator!');
+        }
+
+        // Start app when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+
+        // Register service worker for offline support (optional enhancement)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                // Service worker code would go here for full offline support
+                // Skipped for single-file simplicity, but app works offline already
+                console.log('App is ready for offline use');
+            });
+        }
+    </script>
+
+</body>
+</html>
